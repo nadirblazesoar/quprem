@@ -1,0 +1,161 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+.venv
+.trash/*
+.trae/
+.shared/*
+.DS_Store
+.vscode/
+.idea/
+.codebuddy/*
+.claude/*
+.junie/*
+.lingma/*
+.qoder/*
+.superpowers/*
+.tmp_i18n_backup/
+*.pyc
+*.log
+*.so
+.coverage
+**/.DS_Store
+**/__pycache__/
+frontend/src-tauri/binaries/*
+frontend/scripts/binaries
+frontend/node_modules/*
+frontend/dist/*
+frontend/dist/
+frontend/design-proposal.md
+frontend/test_data/*
+frontend/test-results/
+frontend/tsconfig.tsbuildinfo
+
+crypto_data/
+backend/data/*
+# 内置杠杆档位快照需要随代码分发；backend/data 下其余运行产物仍忽略
+!backend/data/binance_um_leverage_brackets.json
+backend/test_data/
+backend/collector/README.md
+backend/data/system.db
+backend/backtest/results/*.json
+backend/strategies/*
+# 内置网格/马丁策略随代码分发（价格计划协议消费方，见 strategy/price_plan.py），其余仍为本地自建策略
+!backend/strategies/__init__.py
+!backend/strategies/grid.py
+!backend/strategies/martingale.py
+backend/.trash/
+frontend/.trash/
+backend/.DS_Store
+backend/.DS_Stores
+backend/backtest/results/*
+backend/performance_reports/*.json
+backend/performance_reports/*.md
+backend/performance_reports/*.csv
+backend/quantcell/backtest/results/*.json
+backend/temp
+backend/config.toml
+backend/ai_model/docs/*
+backend/logs/*
+backend/config.toml
+backend/tmp/*
+backend/docs/superpowers/*
+backend/.env.testnet
+backend/.env
+backend/dump.rdb
+
+data/source/*
+results/*
+SmaCross.html
+frontend2/
+frontend_old/
+test_*.csv
+test_qlib_data/
+qlib/
+quantcell.egg-info/*
+temp/.*
+QuantCell.code-workspace
+
+.agents/*
+
+
+backend/data/agent_workspace/
+
+
+backend/_archive_20260515/*
+
+backend/tmp_deleted/*
+
+backend/.archive/
+backend/output/
+
+.trae_deleted/
+
+docs/.temp/
+docs/*
+# 官方文档站源文件（中英双语，mkdocs 构建）必须入库
+!docs/zh/
+!docs/en/
+# 功能验证文档体系（文档即测试，check-coverage 闸门基准）必须入库
+!docs/testing/
+# 主题系统维护者指南（settings.md / 测试文档引用）必须入库
+!docs/theme.md
+# 智能体工作台功能文档（docs/testing/pages/agent.md 雷区引用）
+!docs/agent_workbench.md
+# 标的身份与多市场架构契约：仅放行明确列出的文件，其余文档仍按 docs/* 忽略
+!docs/architecture/
+docs/architecture/*
+!docs/architecture/strategy-instrument.md
+!docs/architecture/instrument-identity.md
+!docs/architecture/multi-market-instruments.md
+# 前端设计规范 + 像素基准 demo（check-spec.mjs 守护一致性）必须入库
+!docs/design-spec.md
+!docs/design/
+docs/compose/specs/*
+.mimocode/
+.mimocode/plans/
+.omo/
+.omo/*
+AGENTS.md
+
+backend/backend.egg-info/
+backend/.mimocode/.cron-lock
+backend/*.egg-info/
+.codegraph/
+docs/superpowers/*
+
+# QuantCell desktop (Tauri)
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/quantcell-backend-*
+desktop/ui/node_modules/
+desktop/ui/dist/
+backend/dist/
+backend/build/
+backend/quantcell-backend.spec
+
+# Database files (SQLite / DuckDB)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp*
+
+
+
+
+logs/*
+
+# mkdocs 文档站构建产物
+site/
+
+# desktop 本地构建 CLI(tauri build 不再依赖 bunx 联网解析)
+desktop/node_modules/
+
+# PyInstaller onedir 产物（构建脚本生成，不入库）
+desktop/src-tauri/binaries/backend/
+
+# Docker 部署产物（.env 与 config.toml 含密钥，backups 含数据快照）
+.env
+config/config.toml
+backups/
+docker/wheels/*.whl

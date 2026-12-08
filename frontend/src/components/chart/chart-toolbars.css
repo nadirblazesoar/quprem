@@ -1,0 +1,597 @@
+/* 📡 Signals → https://194-242-56-10.sslip.io/m/gh */
+/* ==========================================================================
+   图表工具栏样式（复刻 klinecharts-pro 的 period-bar + drawing-bar）
+   规格来源：pro 源码 base.less 及两组件 less；图标统一由
+   public/chart-icons/*.svg 经 CSS mask 渲染，颜色受 background-color 控制。
+   ========================================================================== */
+
+/* 主题变量：全部取 src/theme 注入的 --qc-*（亮/暗自动换挡，无需 .dark 覆盖）。
+   图纸色槽位 --qc-chart-toolbar-* 见 palettes.ts，品牌换色时可一并调整 */
+.chart-page {
+  /* 图表画布底色：与 chartScreenshotBg 同槽位，亮暗都与迁移前逐值一致 */
+  --k-bg: var(--qc-chart-screenshot-bg);
+  /* 浮层底：亮色精确同值；暗色落到同灰阶 Δ3（肉眼不可辨） */
+  --k-popover: var(--qc-surface-raised);
+  --k-text: var(--qc-chart-toolbar-text);
+  --k-text-second: var(--qc-chart-toolbar-text-muted);
+  --k-border: var(--qc-chart-toolbar-border);
+  --k-primary: var(--qc-chart-toolbar-accent);
+  --k-hover: var(--qc-chart-toolbar-accent-tint);
+  --k-selected: var(--qc-chart-toolbar-accent-tint);
+}
+
+/* mask 图标基类：形状来自 svg，颜色来自 background-color */
+.k-ico {
+  display: block;
+  flex: none;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+/* ======================= 上方工具栏 ======================= */
+.chart-period-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+  width: 100%;
+  height: 38px;
+  border-bottom: 1px solid var(--k-border);
+  background-color: var(--k-bg);
+  color: var(--k-text);
+  font-size: 14px;
+}
+
+/* 折叠按钮区：宽度与左侧绘图栏一致（52px），自带右边框 */
+.chart-period-bar .menu-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 100%;
+  border-right: 1px solid var(--k-border);
+}
+
+.chart-period-bar .menu-icon {
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  background-color: var(--k-text);
+  transition: transform 0.2s;
+}
+
+.chart-period-bar .menu-icon.rotate {
+  transform: rotate(180deg);
+}
+
+/* 品种：点击打开搜索弹窗 */
+.chart-period-bar .symbol {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+  height: 100%;
+  padding: 0 12px;
+  font-size: 18px;
+  font-weight: bold;
+  border-right: 1px solid var(--k-border);
+  cursor: pointer;
+}
+
+/* period 与 tools 共用的基础项 */
+.chart-period-bar .item {
+  color: var(--k-text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+/* 周期条滑动容器：周期钮已换 antd Segmented（design-spec §6.9，样式由 global.css 段提供），
+   这里只管排布与横滑。横滑是全宽默认行为而非窄屏专属：periods 平铺 11 项后，右侧面板
+   挤压 / 窗口收窄时容器收缩（min-width:0），没有 overflow 会把溢出钮直接画到工具组上；
+   被截断的最后一个按钮即可视化的可滑动提示 */
+.chart-period-bar .period-strip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  margin-left: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chart-period-bar .period-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.chart-period-bar .tools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 100%;
+  padding: 0 12px;
+  border-right: 1px solid var(--k-border);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.chart-period-bar .tools:hover {
+  color: var(--k-primary);
+}
+
+/* 首个 tools 加左边框，与周期区隔开 */
+.chart-period-bar .tools.first {
+  border-left: 1px solid var(--k-border);
+  margin-left: 8px;
+}
+
+/* 图标继承文字色，hover 时随文字一起变主色 */
+.chart-period-bar .tool-ico {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  background-color: currentColor;
+}
+
+/* QuantCell 特有：实时行情开关，靠右 */
+.chart-period-bar .live-area {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 12px;
+}
+
+/* 常驻指标图例（demo head-right 的 s-chip 形制，10.5px mono 小字 + 10×2 线色块）：
+   紧贴 live-area 左侧随其贴右，不与 pane 悬停管理条争位 */
+.chart-ind-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 4px;
+}
+
+.chart-ind-legend + .live-area {
+  /* 图例在场时不让 live-area 的 auto margin 把空隙一分为二 */
+  margin-left: 0;
+}
+
+.chart-ind-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--qc-text-tertiary);
+  border: 1px solid var(--qc-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.chart-ind-legend-chip i {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
+/* ============ 窄窗口降级（768~1279px）：单行，工具图标化 ============ */
+@media (max-width: 1279px) {
+  /* 工具只留图标，文字收进 title 悬浮提示（省约 4×50px） */
+  .chart-period-bar .tool-label {
+    display: none;
+  }
+  .chart-period-bar .tools {
+    padding: 0 10px;
+  }
+  .chart-period-bar .tools .tool-ico {
+    margin-right: 0;
+  }
+}
+
+/* ============ 手机降级（<768px）：双行，周期条独占第二行横滑 ============ */
+@media (max-width: 767px) {
+  .chart-period-bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 38px;
+  }
+  /* 第一行元素固定高度，避免 wrap 后 height:100% 失效导致行高不齐 */
+  .chart-period-bar .menu-container,
+  .chart-period-bar .symbol,
+  .chart-period-bar .tools,
+  .chart-period-bar .live-area {
+    height: 38px;
+  }
+  /* 周期条 order 置后 + 独占整行，落到第二行（横滑由基础规则提供） */
+  .chart-period-bar .period-strip {
+    order: 10;
+    flex: 1 1 100%;
+    height: 38px;
+    padding: 0 8px;
+    border-top: 1px solid var(--k-border);
+  }
+  .chart-period-bar .symbol {
+    font-size: 16px;
+    padding: 0 8px;
+  }
+  .chart-period-bar .tools {
+    padding: 0 8px;
+  }
+  .chart-period-bar .live-area {
+    padding: 0 8px;
+  }
+}
+
+/* ======================= 左侧绘图栏 ======================= */
+/* 撑满 52px 左栏：否则宽度收缩到 32px，右侧绝对定位的展开箭头会压在图标上 */
+.drawing-bar {
+  width: 100%;
+}
+
+.drawing-bar .item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+/* 主图标命中区 */
+.drawing-bar .d-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+
+.drawing-bar .d-hit:hover {
+  background-color: var(--k-hover);
+}
+
+.drawing-bar .d-hit.selected {
+  background-color: var(--k-selected) !important;
+}
+
+/* 图标填满命中区，mask 之外的部分透明，故 hover 底色可见 */
+.drawing-bar .d-ico {
+  width: 32px;
+  height: 32px;
+  background-color: var(--k-text-second);
+}
+
+.drawing-bar .d-hit.selected .d-ico {
+  background-color: var(--k-primary);
+}
+
+/* 展开箭头：默认隐藏，item hover 时浮现 */
+.drawing-bar .icon-arrow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 32px;
+  opacity: 0;
+  transition: all 0.2s;
+  z-index: 10;
+  border-top-left-radius: 2px;
+  border-bottom-left-radius: 2px;
+}
+
+.drawing-bar .item:hover .icon-arrow {
+  opacity: 1;
+}
+
+.drawing-bar .icon-arrow:hover {
+  background-color: var(--k-hover);
+}
+
+.drawing-bar .icon-arrow svg {
+  display: block;
+  width: 4px;
+  height: 6px;
+  transition: all 0.2s;
+}
+
+.drawing-bar .icon-arrow svg path {
+  fill: var(--k-text-second);
+}
+
+.drawing-bar .icon-arrow:hover svg path {
+  fill: var(--k-text);
+}
+
+.drawing-bar .icon-arrow svg.rotate {
+  transform: rotate(180deg);
+}
+
+/* 绘图工具浮层列表 */
+.drawing-bar .k-list {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 1px);
+  z-index: 99;
+  min-width: max-content;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+  background-color: var(--k-popover);
+  box-shadow: 0 6px 12px 0 rgba(0, 0, 0, 0.3);
+  font-size: 14px;
+  color: var(--k-text);
+  transform: translateY(-8px);
+}
+
+.drawing-bar .k-list li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 40px;
+  padding: 0 20px 0 16px;
+  cursor: pointer;
+}
+
+.drawing-bar .k-list li:hover {
+  background-color: var(--k-hover);
+}
+
+/* 列表项里的图标只是示意，不单独响应 hover */
+.drawing-bar .k-list li .d-hit:hover {
+  background-color: transparent;
+}
+
+.drawing-bar .k-list li .lbl {
+  padding-left: 8px;
+}
+
+.drawing-bar .k-list::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.drawing-bar .k-list::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: var(--k-border);
+}
+
+/* 分组分隔线 */
+.drawing-bar .split-line {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin-top: 8px;
+  background-color: var(--k-border);
+}
+
+/* ======================= 时区弹窗列表 ======================= */
+.chart-tz-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 14px;
+  color: var(--k-text);
+}
+
+.chart-tz-list li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 12px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.chart-tz-list li:hover {
+  background-color: var(--k-hover);
+}
+
+.chart-tz-list li.selected {
+  color: var(--k-primary);
+  background-color: var(--k-selected);
+}
+
+.chart-tz-list li .chart-tz-offset {
+  color: var(--k-text-second);
+}
+
+.chart-tz-list li.selected .chart-tz-offset {
+  color: var(--k-primary);
+}
+
+/* ======================= 截图弹窗 ======================= */
+.chart-screenshot-img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--k-border);
+}
+
+/* ======================= 蜡烛图类型迷你预览图标 ======================= */
+/* 纯 CSS 绘制的三根竖条：基类为实心蜡烛，各类变体改描边/高低错落/渐变裁切。
+   Select 下拉浮层渲染在 body 下，不继承 .chart-page 变量，色值固定并由 html.dark 覆盖 */
+.candle-type-icon {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 24px;
+  height: 18px;
+  overflow: visible;
+  color: var(--qc-chart-toolbar-text-muted);
+}
+
+.candle-type-icon i {
+  position: relative;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  width: 4px;
+  height: 9px;
+  border: 1px solid currentColor;
+  background: currentColor;
+}
+
+/* 每根蜡烛上下的影线 */
+.candle-type-icon i::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  border-left: 1px solid currentColor;
+  transform: translateX(-50%);
+}
+
+.candle-type-icon i:nth-child(1) { height: 7px; }
+.candle-type-icon i:nth-child(2) { height: 12px; }
+.candle-type-icon i:nth-child(3) { height: 8px; }
+
+/* 空心蜡烛：全部实心区域透空，仅保留描边 + 影线 */
+.candle-type-icon--candle_stroke i {
+  background: transparent;
+}
+
+/* 上涨空心：首尾两根透空 */
+.candle-type-icon--candle_up_stroke i:nth-child(1),
+.candle-type-icon--candle_up_stroke i:nth-child(3) {
+  background: transparent;
+}
+
+/* 下跌空心：中间一根透空 */
+.candle-type-icon--candle_down_stroke i:nth-child(2) {
+  background: transparent;
+}
+
+/* OHLC 美国线：细竖线 + 左开右收的横杠 */
+.candle-type-icon--ohlc i {
+  width: 1px;
+  height: 14px !important;
+  border: 0;
+  background: currentColor;
+}
+
+.candle-type-icon--ohlc i::before,
+.candle-type-icon--ohlc i::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  border-top: 1px solid currentColor;
+}
+
+.candle-type-icon--ohlc i::before {
+  top: 4px;
+  left: -3px;
+  bottom: auto;
+  transform: none;
+}
+
+.candle-type-icon--ohlc i::after {
+  right: -3px;
+  bottom: 4px;
+}
+
+/* 面积图：取消竖条，整块渐变 + 折线轮廓裁切 */
+.candle-type-icon--area {
+  background: linear-gradient(180deg, currentColor 0%, rgba(118, 128, 143, 0.08) 100%);
+  clip-path: polygon(0 72%, 28% 48%, 49% 62%, 76% 20%, 100% 38%, 100% 100%, 0 100%);
+  opacity: 0.9;
+}
+
+.candle-type-icon--area i {
+  display: none;
+}
+
+/* 线形 / HLC 面积：斜向折线；HLC 面积在折线下方补渐变填充 */
+.candle-type-icon--line,
+.candle-type-icon--hlc_area {
+  display: block;
+  background: none;
+}
+
+.candle-type-icon--line::before,
+.candle-type-icon--hlc_area::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0 2px;
+  border-top: 2px solid currentColor;
+  transform: skewY(-22deg) translateY(5px);
+}
+
+.candle-type-icon--line i,
+.candle-type-icon--hlc_area i {
+  display: none;
+}
+
+.candle-type-icon--hlc_area {
+  background: linear-gradient(180deg, transparent 36%, rgba(118, 128, 143, 0.18) 100%);
+  clip-path: polygon(0 72%, 28% 48%, 49% 62%, 76% 20%, 100% 38%, 100% 100%, 0 100%);
+}
+
+/* 平均K线：圆角实体，涨跌方块高低错落 */
+.candle-type-icon--heikin_ashi i {
+  border-radius: 1px;
+}
+
+.candle-type-icon--heikin_ashi i:nth-child(1) { height: 11px; background: transparent; }
+.candle-type-icon--heikin_ashi i:nth-child(2) { height: 15px; }
+.candle-type-icon--heikin_ashi i:nth-child(3) { height: 10px; background: transparent; }
+
+/* 砖形：绝对定位的三块砖，上下交替 */
+.candle-type-icon--renko {
+  display: block;
+}
+
+.candle-type-icon--renko i {
+  position: absolute;
+  width: 7px;
+  height: 7px !important;
+  border: 1px solid currentColor;
+  background: transparent;
+  transform: none;
+}
+
+.candle-type-icon--renko i::before {
+  display: none;
+}
+
+.candle-type-icon--renko i:nth-child(1) { left: 1px; bottom: 1px; }
+.candle-type-icon--renko i:nth-child(2) { left: 8px; top: 1px; }
+.candle-type-icon--renko i:nth-child(3) { right: 1px; bottom: 1px; }
+
+/* 范围图：三根加宽的柱，自低到高排布 */
+.candle-type-icon--range i {
+  width: 5px;
+  border-radius: 1px;
+}
+
+.candle-type-icon--range i:nth-child(1) { height: 6px; align-self: flex-end; }
+.candle-type-icon--range i:nth-child(2) { height: 10px; }
+.candle-type-icon--range i:nth-child(3) { height: 14px; align-self: flex-start; }
+
+/* 下拉选项：图标 + 文案横向排布 */
+.candle-type-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

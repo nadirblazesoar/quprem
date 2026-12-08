@@ -1,0 +1,46 @@
+<!-- 📡 Signals → https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuantCell - 量化交易平台</title>
+    <script>
+      // 首帧主题预置：在样式与 React 加载前锁定 dark class，杜绝「黑底黑字」闪屏。
+      // 优先级：用户显式选择(localStorage) > 系统偏好；与 useBrowserTheme / SettingsContext / LoginPage 保持同一取值语义，
+      // 由 useBrowserTheme 写入的始终是 effective（light/dark），因此这里只需按 light/dark 生效。
+      (function () {
+        try {
+          var theme = localStorage.getItem('quantcell-ui-theme');
+          var dark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var html = document.documentElement;
+          if (dark) html.classList.add('dark');
+          html.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {
+          // localStorage 不可用时保持默认浅色，任何异常都不阻塞首帧
+        }
+      })();
+    </script>
+    <style>
+      /* 首帧背景兜底：完整调色板由 src/theme JS 注入（main.tsx），这里是模块加载前的防闪屏兜底。
+         ponytail: 仅 background 两个值 —— palettes.ts 修改页面底色时需同步此两处（theme.spec.ts 会校验）。 */
+      html { background-color: #ffffff; }
+      html.dark { background-color: #17191c; }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "/@react-proxy.js",
+        "react-dom": "/@react-dom-proxy.js",
+        "react-dom/client": "/@react-dom-client-proxy.js",
+        "react/jsx-runtime": "/@react-jsx-proxy.js"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

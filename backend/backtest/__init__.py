@@ -1,0 +1,87 @@
+"""
+回测模块
+
+提供量化交易策略回测和分析功能。
+
+主要功能:
+    - 策略回测执行
+    - 回测结果分析
+    - 回测数据管理
+
+使用示例:
+    >>> from backtest import BacktestService, router
+    >>> service = BacktestService()
+    >>> result = service.run_backtest(strategy_config, backtest_config)
+
+模块结构:
+    - service.py: 回测服务实现
+    - routes.py: API路由定义
+    - schemas.py: 数据模型定义
+
+作者: QuantCell Team
+版本: 1.2.0
+日期: 2026-02-12
+"""
+
+__version__ = "1.2.0"
+__author__ = "QuantCell Team"
+
+
+# 延迟导入，避免在--help时触发不必要的模块加载
+def __getattr__(name):
+    if name == "BacktestService":
+        from .service import BacktestService
+
+        return BacktestService
+    if name == "router":
+        from .routes import router
+
+        return router
+    # schemas 中的类
+    if name in [
+        "BacktestConfig",
+        "StrategyConfig",
+        "BacktestRunRequest",
+        "BacktestRunResponse",
+        "BacktestAnalyzeRequest",
+        "BacktestAnalyzeResponse",
+        "BacktestListResponse",
+        "BacktestDeleteRequest",
+        "BacktestStopRequest",
+        "StrategyConfigRequest",
+        "DataIntegrityCheckRequest",
+        "DataIntegrityCheckResponse",
+        "DataDownloadResponse",
+        "TradeItem",
+        "EquityPoint",
+        "BacktestResult",
+        "MultiBacktestResult",
+    ]:
+        from . import schemas
+
+        return getattr(schemas, name)
+    msg = f"module '{__name__}' has no attribute '{name}'"
+    raise AttributeError(msg)
+
+
+__all__ = [
+    "BacktestAnalyzeRequest",
+    "BacktestAnalyzeResponse",
+    "BacktestConfig",
+    "BacktestDeleteRequest",
+    "BacktestListResponse",
+    "BacktestResult",
+    "BacktestRunRequest",
+    "BacktestRunResponse",
+    "BacktestService",
+    "BacktestStopRequest",
+    "DataDownloadResponse",
+    "DataIntegrityCheckRequest",
+    "DataIntegrityCheckResponse",
+    "EquityPoint",
+    "MultiBacktestResult",
+    "StrategyConfig",
+    "StrategyConfigRequest",
+    "TradeItem",
+    "router",
+]

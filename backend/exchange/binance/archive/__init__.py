@@ -1,0 +1,31 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+"""Binance 历史归档（Tick + K 线）下载体系。
+
+支持 7 种归档数据 × 3 个市场 = 21 种组合:
+    aggTrades / trades / bookDepth / bookTicker
+    markPriceKlines / indexPriceKlines / premiumIndexKlines
+    ×
+    spot / futures/um / futures/cm
+
+全部只入 Parquet 分区（spec §3.1），不建 SQL 表。
+不碰 realtime 引擎。
+不修改现有 K 线数据流。
+"""
+
+from exchange.binance.archive.factory import BinanceArchiveFactory
+from exchange.binance.archive.kinds import (
+    KIND_INTERVALS,
+    ArchiveKind,
+    MarketType,
+    build_zip_url,
+    get_save_dir,
+)
+
+__all__ = [
+    "KIND_INTERVALS",
+    "ArchiveKind",
+    "BinanceArchiveFactory",
+    "MarketType",
+    "build_zip_url",
+    "get_save_dir",
+]

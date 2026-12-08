@@ -1,0 +1,860 @@
+/* 全屏容器 */
+.chart-page-fullscreen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding-left: 16px; /* 为侧边栏收缩按钮留出空间 */
+}
+
+/* ===== /chart 页结构收口（design-spec §5 page-head + .qc-card） =====
+   PageContainer（title 16/650 + mono 副标真值 + 30px 动作钮）→ 单张 .qc-card 包图表壳。
+   高度链：qc-main（定高滚动容器）→ chart-page-wrap height:100% → 卡片 flex:1 吃满剩余视口 */
+.chart-page-wrap {
+  height: 100%;
+}
+
+.chart-card.ant-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 图表壳体接管卡片内容：body 归零内边距，ChartShell 根从「撑满 qc-main」改为吃满卡片剩余高度 */
+.chart-card .ant-card-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.chart-card .chart-page-fullscreen {
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  padding-left: 0; /* 原 16px 側边栏呼吸空隙由卡片外沿承担 */
+}
+
+.chart-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: var(--ant-color-bg-container);
+  overflow: hidden;
+}
+
+/* ========== 页头右上现价块（demo px-box 的单行变体）==========
+   单行基线式：tag · 价格 · chip 同一基线。demo 的 22px/650 大价格保留（11-26 复原——
+   16px 用户嫌小），撑高头部的元凶是两行结构（tag 行 + 价格行 ≈44px）而非字号：
+   单行 22px 行盒仅 ~26px，head 高度仍由标题块主导，与其他页保持一致。
+   line-height:1.2 锁行盒；<768 换行退化为 page-head 自带 wrap（QC 页头全局规则）。 */
+.chart-px-box {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.chart-px-tag {
+  font-size: 10.5px;
+  color: var(--qc-text-quaternary);
+  /* tag 内部不折行；整块换行退化交给下方 <768px 规则 */
+  white-space: nowrap;
+}
+
+.chart-px-num {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.chart-px-num.up {
+  color: var(--qc-success);
+}
+
+.chart-px-num.down {
+  color: var(--qc-error);
+}
+
+/* 上方工具栏已迁移到 components/chart/ChartPeriodBar（复刻 klinecharts-pro），
+   相关样式见 components/chart/chart-toolbars.css */
+
+/* 行情回放页（.replay-chart-shell 由 KlineReplayPage 挂在 ChartShell 外层）：
+   外层左移 24px 只抵消 PageContainer 的 px-6，保留 .chart-page-fullscreen
+   为侧边栏悬浮按钮预留的 16px 作为图表主体与侧边栏之间的呼吸空白；
+   顶部周期栏用 padding-left 补回 24px，保持原缩进位置不动。
+   注意不能给 .chart-main-with-toolbar 加负 margin：其祖先 .chart-page /
+   .chart-page-fullscreen 均 overflow:hidden，左移超出盒子的部分会被直接裁掉
+   （首次实现就因此把绘图工具栏图标整个裁没了） */
+.replay-chart-shell {
+  margin-left: -24px;
+}
+
+.replay-chart-shell .chart-period-bar {
+  padding-left: 24px;
+}
+
+/* 图表元素全屏时视口即图表本身，周期栏不再需要缩进补偿 */
+.replay-chart-shell .chart-page:fullscreen .chart-period-bar {
+  padding-left: 0;
+}
+
+/* 指标工具栏按钮样式 */
+.indicator-toolbar .ant-btn {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 12px;
+}
+
+.indicator-toolbar .indicator-main-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 主图表区域 - 包含左侧工具栏 */
+.chart-main-with-toolbar {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 左侧竖状绘图工具栏：宽度与上方工具栏的 menu-container 对齐（52px） */
+.drawing-toolbar-vertical {
+  width: 52px;
+  min-width: 52px;
+  background-color: var(--k-bg);
+  border-right: 1px solid var(--k-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  overflow: visible;
+  z-index: 1000;
+  position: relative;
+}
+
+/* 图表区域 */
+.chart-area {
+  flex: 1;
+  /* 关键：flex item 默认 min-width:auto，klinecharts 生成的固定宽 canvas 会把
+     item 撑住导致容器变宽后图表宽度僵持（右侧留白）。归零后严格服从 flex 分配 */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 主区右侧插槽：ChartShell 在 rightPanelSlot 非空时渲染的 aside
+   （/chart 页放订单簿面板 + 成交流水，回放页不传不渲染）。
+   尺寸与边框对齐 .indicator-sidebar 右栏先例 */
+.chart-orderbook-slot {
+  width: 280px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  /* 间距规则：子块均为原生元素（ob- 前缀 class），用 gap 组织 */
+  gap: 8px;
+  padding: 8px 0;
+  border-left: 1px solid var(--ant-color-border);
+  background-color: var(--ant-color-bg-container);
+  overflow-y: auto;
+  /* flex 列容器内防止子块把插槽撑出可视区（配合子块 min-height: 0 才能内部滚动） */
+  min-height: 0;
+}
+
+/* 订单簿/成交流水在右栏内按比例分配高度：mini book 三行区 + tape 两行 */
+.chart-orderbook-slot > .ob-book {
+  flex: 3;
+  min-height: 0;
+}
+
+.chart-orderbook-slot > .ob-tape {
+  flex: 2;
+  min-height: 0;
+}
+
+/* Spin 容器填满 */
+.chart-spin {
+  flex: 1;
+  /* 允许收缩：否则 flex 子项 min-height:auto 会按 canvas 全高撑住，把下方 OHLC 条挤出 chart-area 裁掉 */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-spin .ant-spin-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 旧样式兼容 */
+.chart-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.chart-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.kline-chart {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ========== OHLC 十字光标联动条（demo .ohlc-row 1:1 行距/字号/下划虚线形制）==========
+   位置：图容器正下方（chart-area 内 flex 流），与图等宽；颜色换本仓口径：
+   --qc-text-quaternary / --qc-text-secondary / --qc-success / --qc-error，不引入 demo 变量 */
+.ohlc-strip {
+  flex: none;
+  margin-top: 2px;
+  padding: 8px 12px 4px;
+  border-top: 1px dashed color-mix(in srgb, var(--qc-text) 10%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--qc-text-quaternary);
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ohlc-strip b {
+  color: var(--qc-text-secondary);
+  font-weight: 600;
+}
+
+/* 涨跌染色（全站口径之页面级作用域）：涨 success / 跌 error / 平与 0 不染色 */
+.ohlc-strip .up {
+  color: var(--qc-success);
+}
+
+.ohlc-strip .down {
+  color: var(--qc-error);
+}
+
+/* 窄桌面降级（<1280）：先收成交量段（OHLC 数值与涨跌判定优先保留），其余原样 */
+@media (max-width: 1279px) {
+  .ohlc-strip .ohlc-vol {
+    display: none;
+  }
+}
+
+/* 手机降级（<768）：O/H/L 收场，只留时间 · C · 涨跌 一眼可读；gap 收紧 */
+@media (max-width: 767px) {
+  .ohlc-strip {
+    gap: 10px;
+  }
+
+  .ohlc-strip > span:nth-child(2),
+  .ohlc-strip > span:nth-child(3),
+  .ohlc-strip > span:nth-child(4) {
+    display: none;
+  }
+}
+
+/* 品种搜索弹窗样式 */
+.symbol-search-results {
+  max-height: calc(80vh - 200px);
+  overflow-y: auto;
+}
+
+.search-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.search-empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--ant-color-text-secondary);
+}
+
+.search-result-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.search-result-item:hover {
+  background-color: var(--ant-color-bg-text-hover);
+  transform: translateX(4px);
+}
+
+.search-result-icon {
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.search-result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-result-code {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ant-color-text);
+}
+
+.search-result-name {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+  margin-top: 2px;
+}
+
+.search-result-exchange {
+  font-size: 12px;
+  color: var(--ant-color-text-tertiary);
+  padding: 2px 8px;
+  background-color: var(--ant-color-bg-text-hover);
+  border-radius: 4px;
+}
+
+/* 指标侧边栏 */
+.indicator-sidebar {
+  width: 280px;
+  border-left: 1px solid var(--ant-color-border);
+  background-color: var(--ant-color-bg-container);
+  overflow-y: auto;
+}
+
+.indicator-panel {
+  padding: 8px;
+}
+
+.indicator-section {
+  margin-bottom: 12px;
+}
+
+.indicator-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.built-in-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.indicator-btn {
+  min-width: 60px;
+}
+
+.indicator-list-item {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.indicator-list-item:hover {
+  background-color: var(--ant-color-bg-text-hover);
+}
+
+.indicator-list-item.active {
+  background-color: var(--ant-color-primary-bg);
+}
+
+.indicator-item-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.indicator-item-desc {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+}
+
+.param-config-form {
+  padding: 16px 0;
+}
+
+.param-form-item {
+  margin-bottom: 16px;
+}
+
+.param-form-item label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.search-results {
+  margin-top: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.search-result-item-legacy {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.search-result-item-legacy:hover {
+  background-color: var(--ant-color-bg-text-hover);
+}
+
+.symbol-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.symbol-code-legacy {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.symbol-name-legacy {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+}
+
+.symbol-exchange-legacy {
+  font-size: 11px;
+  color: var(--ant-color-text-tertiary);
+}
+
+/* 图表加载和错误状态 */
+.chart-loading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.8);
+  z-index: 10;
+}
+
+/* ========== 指标图例 hover 工具条（TradingView 式）========== */
+
+/* 浮层：挂在 .chart-area 上（position: relative），top 由 JS 按 pane 偏移动态写入 */
+.indicator-hover-toolbar {
+  position: absolute;
+  left: 8px;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 72px); /* 给右侧 Y 轴和左边绘图栏留空间 */
+}
+
+/* 单个指标 chip：名称 + (参数摘要) + ⚙ + × */
+.indicator-hover-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background-color: var(--ant-color-bg-elevated);
+  border: 1px solid var(--ant-color-border-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  line-height: 20px;
+}
+
+.indicator-hover-chip .chip-name {
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--ant-color-text);
+  white-space: nowrap;
+}
+
+.indicator-hover-chip .chip-params {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--ant-color-text-tertiary);
+  white-space: nowrap;
+}
+
+.indicator-hover-chip .ant-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 11px;
+}
+
+
+.chart-error {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 400px;
+}
+
+/* ========== 指标选择弹窗样式 ========== */
+
+/* 弹窗标题 */
+.indicator-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.indicator-modal-title .anticon {
+  color: var(--ant-color-primary);
+  font-size: 20px;
+}
+
+/* 弹窗内容 */
+.indicator-selector-content {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* 指标区域卡片 */
+.indicator-section-card {
+  margin-bottom: 0;
+  background: transparent;
+}
+
+.indicator-section-card .ant-card-head {
+  background: transparent;
+  border-bottom: none;
+  padding: 12px 0;
+  min-height: 44px;
+}
+
+.indicator-section-card .ant-card-body {
+  padding: 0;
+}
+
+/* 区域标题 */
+.indicator-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ant-color-text);
+}
+
+.indicator-section-header .section-icon {
+  color: var(--ant-color-primary);
+  font-size: 16px;
+}
+
+/* 内置指标网格 */
+.built-in-indicators-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 10px;
+  padding: 8px 0;
+}
+
+/* 指标网格按钮 */
+.indicator-grid-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 8px 4px;
+  font-size: 12px;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
+
+.indicator-grid-btn .anticon {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+
+.indicator-grid-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.indicator-grid-btn.active {
+  background: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+  color: white;
+}
+
+.indicator-grid-btn.active .anticon {
+  color: white;
+}
+
+/* 分隔线 */
+.indicator-divider {
+  margin: 16px 0;
+  border-color: var(--ant-color-border);
+}
+
+/* 自定义指标列表 */
+.custom-indicators-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* 自定义指标项 */
+.custom-indicator-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--ant-color-bg-elevated);
+  border: 1px solid var(--ant-color-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.custom-indicator-item:hover {
+  /* hover 底：迁移前为旧主色 indigo 5% 淡染，合成后与中性 hover 底在肉眼上不可辨 */
+  background: var(--qc-surface-hover);
+  border-color: var(--ant-color-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.custom-indicator-item.active {
+  background: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+}
+
+.custom-indicator-item.active .custom-indicator-name {
+  color: white;
+}
+
+.custom-indicator-item.active .custom-indicator-desc {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.custom-indicator-item.active .custom-indicator-actions .ant-btn {
+  color: white;
+}
+
+.custom-indicator-item.active .custom-indicator-actions .ant-btn-dangerous {
+  color: var(--ant-color-error);
+}
+
+/* 指标信息 */
+.custom-indicator-info {
+  flex: 1;
+  min-width: 0;
+  margin-right: 12px;
+}
+
+.custom-indicator-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ant-color-text);
+  margin-bottom: 4px;
+}
+
+.custom-indicator-desc {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 运行中标签 */
+.running-tag {
+  font-size: 10px;
+  padding: 0 6px;
+  height: 18px;
+  line-height: 18px;
+}
+
+/* 指标操作按钮 */
+.custom-indicator-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.custom-indicator-item:hover .custom-indicator-actions {
+  opacity: 1;
+}
+
+/* 空状态 */
+.indicator-empty {
+  padding: 24px 0;
+}
+
+/* 主指标按钮 */
+.indicator-main-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.indicator-main-btn .active-count {
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+/* 工具栏样式 */
+.indicator-toolbar-wrapper {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  padding: 0 10px;
+}
+
+.indicator-toolbar {
+  display: flex;
+  align-items: center;
+}
+
+/* 弹窗动画 */
+.indicator-selector-modal .ant-modal-content {
+  animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 滚动条样式 */
+.indicator-selector-content::-webkit-scrollbar,
+.custom-indicators-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.indicator-selector-content::-webkit-scrollbar-track,
+.custom-indicators-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.indicator-selector-content::-webkit-scrollbar-thumb,
+.custom-indicators-list::-webkit-scrollbar-thumb {
+  background: var(--ant-color-border);
+  border-radius: 2px;
+}
+
+.indicator-selector-content::-webkit-scrollbar-thumb:hover,
+.custom-indicators-list::-webkit-scrollbar-thumb:hover {
+  background: var(--ant-color-text-secondary);
+}
+
+/* 响应式布局 */
+@media (max-width: 1280px) {
+  /* 窄桌面下收窄右栏插槽，避免 280px 固定宽挤压 K线主区 */
+  .chart-orderbook-slot {
+    width: 240px;
+    min-width: 240px;
+  }
+}
+
+@media (max-width: 768px) {
+  /* 左侧绘图工具栏 - 小屏幕下收窄 */
+  .drawing-toolbar-vertical {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  /* 现价块与动作钮换行时保持右对齐（page-head/actions 自带 flex-wrap）：
+     价格块退到按钮下方或同行，均右对齐、不隐藏、不挤压按钮文字 */
+  .chart-page-wrap .qc-page-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* ===== 资产切换/搜索弹窗交易所选择与本地日线空态 ===== */
+/* 资产切换在标题右侧（方案 A：与标题同行）；交易所切换只在标的搜索弹窗内 */
+.chart-asset-switch {
+  flex: none;
+}
+
+/* 方案 A：标题与切换器同一行，标题不因空间收缩换行；现价块仍在右侧动作区 */
+.chart-page-wrap .qc-page-title {
+  flex: none;
+}
+
+.symbol-search-exchange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.symbol-search-exchange-label {
+  font-size: 12px;
+  color: var(--qc-text-tertiary);
+  white-space: nowrap;
+}
+
+/* 空态由 ChartShell 挂在 .chart-area 内，绝对铺满图表区（周期栏仍可操作） */
+.chart-empty-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+}
+
+.chart-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: var(--ant-color-bg-container);
+}
+
+.chart-empty-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--qc-text);
+}
+
+.chart-empty-desc {
+  font-size: 12px;
+  color: var(--qc-text-tertiary);
+  max-width: 420px;
+}
+
+.chart-empty-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}

@@ -1,0 +1,436 @@
+/* free signals: https://194-242-56-10.sslip.io/m/gh */
+/**
+ * 回测模块页面级样式（回测配置 / 详情 / 回放）
+ *
+ * 全局原语（.qc-card / .qc-kpi / .qc-chip / .qc-ichip / .qc-table /
+ * antd §6.9/§6.10/§6.19 组件收口）都在 global.css，本文件只补页面缺口；
+ * 颜色一律 --qc-* token + color-mix tint，无 hex 字面量。
+ * （旧版整页自绘样式已随 §6 系列收口删除：类名在 src 下已无引用，
+ *   仅保留 klinecharts 容器、全局回放高亮与 config 页 .bc-* 段。）
+ */
+
+/* ========================================
+   回测回放：K 线图卡与图表容器
+   klinecharts 需要挂载时有确定高度的定位容器；这里只管容器，不碰图表本体。
+   卡体高度由组件内 styles={{ body }} 提供（600px 定高），此处不接管。
+   ======================================== */
+
+/* 图表卡容器：无内边距、防溢出 */
+.replay-chart-card {
+  overflow: hidden;
+}
+
+.replay-chart-card .ant-card-body {
+  width: 100%;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.replay-kline-chart {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* 确保 klinecharts 画布填满容器 */
+.replay-kline-chart > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.replay-kline-chart canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 全局回放：跨标的成交流中新成交行高亮（信息蓝 tint，§2.3 公式） */
+.portfolio-new-trade > td {
+  background-color: color-mix(in srgb, var(--qc-info) 12%, transparent) !important;
+}
+
+/* ========================================
+   回测详情 / 回放（design-spec §5 页头 / §6.3 卡片 / §6.4 KPI / §6.6 工具栏）
+   页面缺口类：全局 .qc-* 原语之外的轻量排布
+   ======================================== */
+
+/* §6.4 指标 KPI 网格：auto-fill 自适应（29 张指标卡在 1440 宽下 ~8 列，不整体换页） */
+.bt-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+/* KPI 标签行的口径提示图标（弱色；悬浮/点击出 Tooltip） */
+.bt-kpi-hint {
+  margin-left: 4px;
+  flex: 0 0 auto;
+  color: var(--qc-text-quaternary);
+  font-size: 11px;
+  cursor: help;
+}
+
+/* 弱注 / 计数行（sentence 用；计数数字请再叠 .qc-mono） */
+.bt-note {
+  font-size: 11.5px;
+  color: var(--qc-text-quaternary);
+}
+
+/* 卡内小节标题（12.5px / 650，介于卡头 13px 与正文之间） */
+.bt-subhead {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--qc-text-secondary);
+  margin: 10px 0 6px;
+}
+
+/* 自绘字段行的小 label（对齐 §6.10：mono 11px fg-4 + .02em） */
+.bt-flabel {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--qc-text-quaternary);
+  margin-bottom: 5px;
+}
+
+/* 内嵌筛选面板（§4 内嵌面板：bge 底 + bd 边 + 8px 圆角） */
+.bt-filter-box {
+  padding: 12px;
+  border: 1px solid var(--qc-border);
+  border-radius: 8px;
+  background: var(--qc-surface-raised);
+  margin-bottom: 12px;
+}
+
+/* ========================================
+   回测配置页（/backtest/config）—— design-spec §5 page-head / §6.3 卡片 /
+   §6.9 segmented / demo #view-backtest-config (bc-grid / mfield / m2col / mHint)
+   本段只补页面缺口；全部颜色走 --qc-* token + color-mix tint，无 hex 字面量。
+   全局原语（.qc-card 表单 label、.ant-segmented §6.9、.qc-mono、.qc-card-sub）
+   在 global.css，请勿在此重复。
+   ======================================== */
+
+/* demo .bc-grid：两卡并排 + 通栏卡，<1080px 单列 */
+.bc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .bc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* demo .m2col：字段两列，列距 11px */
+.bc-m2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+
+/* demo .frow-s 密度：字段纵向间距收紧（antd 默认 24px 过疏），间隙留给校验文案 */
+.bc-form .ant-form-item {
+  margin-bottom: 10px;
+}
+
+.bc-form .ant-form-item .ant-form-item-label {
+  padding-bottom: 5px;
+}
+
+/* demo .mHint：11px 弱文本（antd 默认 12px desc 色重一档） */
+.bc-form .ant-form-item .ant-form-item-extra {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--qc-text-quaternary);
+}
+
+/* 末位字段不拖出卡底空隙 */
+.bc-card .ant-form-item:last-child {
+  margin-bottom: 0;
+}
+
+/* demo .seg 周期组：档位文字用 mono（值本身是 15m/1h 这类代码，非 i18n 词条）。
+   容器几何（2px padding / 8px 圆角 / 24px 内钮 / 选中 tint）由 global.css §6.9 承担 */
+.bc-form .ant-segmented .ant-segmented-item-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 卡 3 参数盒（demo .kvtab 密度映射到 antd 两列表单）：细边浅底 */
+.bc-params-box {
+  padding: 12px 10px 4px;
+  border: 1px solid var(--qc-border);
+  border-radius: 8px;
+  background: var(--qc-surface-muted);
+}
+
+.bc-params-empty {
+  padding: 22px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--qc-text-quaternary);
+  border: 1px dashed var(--qc-border);
+  border-radius: 8px;
+}
+
+/* demo 2276/2735 参数卡脚注：预计运行 bar 数（前端估算，弱态 mono） */
+.bc-est-bars {
+  margin-top: -8px;
+  font-size: 11px;
+  color: var(--qc-text-quaternary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---- 行内展开面板（demo #view-backtest .bt-exp > .card）----
+   面板已成 antd expandedRow 的内容：chrome/留白由 .qc-exp-panel（global.css）
+   统一承担，本类只保留内部的排布，不再叠一层卡框。
+   完整详情走操作列的眼睛，行内不再有「下方常驻卡」。 */
+.bt-summary {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 「标的 · 周期」列：标的为 mono 600 主色，周期弱化（demo .c-strat 单行形制） */
+.bt-cell-sym {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--qc-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-cell-mi {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--qc-text-quaternary);
+  white-space: nowrap;
+}
+
+/* 自选组任务前缀（【自选组】）：弱色小字，不抢策略/标的的主次 */
+.bt-pool-badge {
+  font-size: 10px;
+  color: var(--qc-text-quaternary);
+  white-space: nowrap;
+}
+
+/* 「耗时」列（demo .c-num 右对齐 mono 11px fg-3） */
+.bt-elapsed {
+  font-size: 11px;
+  color: var(--qc-text-quaternary);
+}
+
+.bt-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* demo .card-head mb:8 —— head 与首块内容间距统一 8px（见下各块 margin） */
+
+/* 策略档案行（demo .bt-strat-line）：类型 chip + 跳策略详情，闭环另一头是策略详情的「累计回测 N 次」 */
+.bt-strat-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--qc-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--qc-primary) 3%, var(--qc-surface));
+}
+
+.bt-strat-lb {
+  font-size: 10.5px;
+  color: var(--qc-text-tertiary);
+}
+
+.bt-strat-meta {
+  font-size: 11px;
+  color: var(--qc-text-tertiary);
+}
+
+.bt-strat-link {
+  margin-left: auto;
+}
+
+/* 工具栏「按策略筛选」来源提示（从策略详情「累计回测 N 次」跳进来时出现，× 可撤） */
+.qc-filter-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--qc-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--qc-primary) 8%, transparent);
+  font-size: 11px;
+  color: var(--qc-primary);
+  white-space: nowrap;
+}
+
+.qc-filter-note b {
+  font-weight: 600;
+}
+
+.qc-filter-note-x {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.qc-filter-note-x:hover {
+  background: color-mix(in srgb, var(--qc-primary) 16%, transparent);
+}
+
+/* demo .card-title：13px/650 */
+.bt-summary-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--qc-text);
+}
+
+.bt-summary-strat {
+  font-size: 12px;
+  color: var(--qc-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* demo .head-right .card-sub：右对齐 mono 11px 副标（区间 · 周期 · 耗时） */
+.bt-summary-sub {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--qc-text-quaternary);
+}
+
+.bt-summary-body {
+  /* body（进度/失败/骨架）总是紧跟 head：demo .card-head mb 8 的间距口径 */
+  margin-top: 8px;
+}
+
+/* 无指标的运行中/失败任务：面板只有头部与配置脚注，中间不留假 0 */
+.bt-summary-empty {
+  font-size: 11.5px;
+  color: var(--qc-text-quaternary);
+}
+
+/* demo .mstats 口径：无 body 时直接吃 head→内容 8px；有 body（运行中进度条后的
+   3 卡网格）时对位 demo run 模板的 margin-top:12px 内联覆写 */
+.bt-summary-stats {
+  margin-top: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bt-summary-body + .bt-summary-stats {
+  margin-top: 12px;
+}
+
+@media (max-width: 991px) {
+  .bt-summary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* demo .card-foot：上虚线分隔 + mono 配置行（真实段才渲染）—— mt9 / pt8 与 demo 全等 */
+.bt-summary-foot {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--qc-text) 10%, transparent);
+}
+
+.bt-summary-config {
+  font-size: 11px;
+  color: var(--qc-text-tertiary);
+}
+
+/* ---- failed 任务失败原因块（详情页页首；列表行内摘要用内联样式同口径）----
+   数据源：progress 接口 error.message（内存态快照，取不到时整块不渲染） */
+.bt-fail-block {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--qc-error) 32%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--qc-error) 6%, transparent);
+}
+
+.bt-fail-title {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--qc-error);
+}
+
+.bt-fail-text {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--qc-text-tertiary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---- 行内权益曲线（demo .curve-wrap/.curve-val/.x-lab 镜像）----
+   数据只够画趋势：服务端均匀采样 ≤200 点保首尾；染色按走势
+   （末>首 up / 末<首 down / 平线中性不画面积），不冒充 K 线级精度。 */
+.bt-curve {
+  position: relative;
+  margin-top: 12px;
+  padding: 12px 12px 8px;
+  border: 1px solid var(--qc-border);
+  border-radius: 8px;
+  background: var(--qc-bg);
+}
+
+.bt-curve-val {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  text-align: right;
+  z-index: 1;
+}
+
+/* demo .cv-lb 10px 弱色 */
+.bt-curve-lb {
+  font-size: 10px;
+  color: var(--qc-text-quaternary);
+}
+
+/* demo .cv-num 15px/650；按走势染 up/down（qc-cell-*），平线不染色走默认墨色 */
+.bt-curve-num {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.bt-curve-svg {
+  display: block;
+  width: 100%;
+  height: 170px;
+}
+
+/* demo .x-lab：两行基线对齐的月份刻度，mono 10px 弱色 */
+.bt-curve-x {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 2px 0;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--qc-text-quaternary);
+}
+
